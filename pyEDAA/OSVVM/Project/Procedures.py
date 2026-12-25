@@ -58,6 +58,7 @@ from pyVHDLModel           import VHDLVersion
 
 from pyEDAA.OSVVM          import OSVVMException
 from pyEDAA.OSVVM.Project  import osvvmContext, VHDLSourceFile, GenericValue, ConstraintFile as OSVVM_ConstraintFile
+from pyEDAA.OSVVM.Project  import WaveFileOption
 from pyEDAA.OSVVM.Project  import XDCConstraintFile, ScopeToRef as OSVVM_ScopeToRef, ScopeToCell as OSVVM_ScopeToCell
 from pyEDAA.OSVVM.Project  import BuildName as OSVVM_BuildName, NoNullRangeWarning as OSVVM_NoNullRangeWarning
 
@@ -320,12 +321,13 @@ def simulate(toplevelName: str, *options: int) -> None:
   .. rubric:: Supported options:
 
   * :func:`generic` - specify generic values.
+  * :func:`DoWaves` - record wave setup scripts.
 
 	:param toplevelName:    Name of the toplevel.
 	:param options:         Optional, list of option IDs.
 	:raises ValueError:     When parameter 'toplevelName' is empty.
 	:raises OSVVMException: When parameter 'options' contains an unknown option ID.
-	:raises OSVVMException: When referenced option is not a :class:`~pyEDAA.OSVVM.Project.GenericValue`.
+	:raises OSVVMException: When referenced option is not a :class:`~pyEDAA.OSVVM.Project.GenericValue` or :class:`~pyEDAA.OSVVM.Project.WaveFileOption`.
 
 	.. seealso::
 
@@ -345,10 +347,28 @@ def simulate(toplevelName: str, *options: int) -> None:
 
 			if isinstance(option, GenericValue):
 				testcase.AddGeneric(option)
+			elif isinstance(option, WaveFileOption):
+				testcase.AddWaveFiles(option)
 			else:  # pragma: no cover
-				ex = TypeError(f"Option {optionID} is not a GenericValue.")
+				ex = TypeError(f"Option {optionID} is not a GenericValue or WaveFileOption.")
 				ex.add_note(f"Got type '{getFullyQualifiedName(option)}'.")
-				osvvmContext.RaiseException(OSVVMException(f"Dereferenced option ID is not a GenericValue object"), ex)
+				osvvmContext.RaiseException(OSVVMException(f"Dereferenced option ID is not a GenericValue or WaveFileOption object"), ex)
+
+	except Exception as ex:       # pragma: no cover
+		osvvmContext.RaiseException(ex)
+
+
+@export
+def DoWaves(*files: str) -> int:
+	"""
+	Record wave setup script paths for a simulation.
+
+	OSVVM interprets relative paths from CurrentSimulationDirectory, not the
+	current project script directory. Preserve the paths without resolving or
+	opening the scripts.
+	"""
+	try:
+		return osvvmContext.AddOption(WaveFileOption(*(Path(file) for file in files)))
 
 	except Exception as ex:       # pragma: no cover
 		osvvmContext.RaiseException(ex)
@@ -415,13 +435,14 @@ def RunTest(file: str, *options: int) -> None:
   .. rubric:: Supported options:
 
   * :func:`generic` - specify generic values.
+  * :func:`DoWaves` - record wave setup scripts.
 
 	:param file:            Path of the VHDL source file containing the toplevel.
 	:param options:         Optional, list of option IDs.
 	:raises OSVVMException: When the referenced source file doesn't exist.
 	:raises OSVVMException: When the referenced source file isn't an ``*.vhd`` or ``*.vhdl`` file.
 	:raises OSVVMException: When parameter 'options' contains an unknown option ID.
-	:raises OSVVMException: When referenced option is not a :class:`~pyEDAA.OSVVM.Project.GenericValue`.
+	:raises OSVVMException: When referenced option is not a :class:`~pyEDAA.OSVVM.Project.GenericValue` or :class:`~pyEDAA.OSVVM.Project.WaveFileOption`.
 
 	.. seealso::
 
@@ -455,10 +476,12 @@ def RunTest(file: str, *options: int) -> None:
 
 			if isinstance(option, GenericValue):
 				testcase.AddGeneric(option)
+			elif isinstance(option, WaveFileOption):
+				testcase.AddWaveFiles(option)
 			else:  # pragma: no cover
-				ex = TypeError(f"Option {optionID} is not a GenericValue.")
+				ex = TypeError(f"Option {optionID} is not a GenericValue or WaveFileOption.")
 				ex.add_note(f"Got type '{getFullyQualifiedName(option)}'.")
-				osvvmContext.RaiseException(OSVVMException(f"Dereferenced option ID is not a GenericValue object"), ex)
+				osvvmContext.RaiseException(OSVVMException(f"Dereferenced option ID is not a GenericValue or WaveFileOption object"), ex)
 
 	except Exception as ex:       # pragma: no cover
 		osvvmContext.RaiseException(ex)

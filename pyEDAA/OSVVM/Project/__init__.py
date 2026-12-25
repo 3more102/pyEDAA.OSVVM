@@ -496,6 +496,23 @@ class GenericValue(Option):
 
 
 @export
+class WaveFileOption(Option):
+	"""Simulation option: wave setup scripts, relative to the simulation directory."""
+	_paths: tuple[Path, ...]
+
+	def __init__(self, *paths: Path) -> None:
+		super().__init__()
+		if not all(isinstance(path, Path) for path in paths):
+			raise TypeError("Wave script paths must be Path objects.")
+		self._paths = paths
+
+	@readonly
+	def Paths(self) -> tuple[Path, ...]:
+		"""Wave script paths in the order specified."""
+		return self._paths
+
+
+@export
 class ConstraintFile(Option):
 	"""
 	Associated file option: Associated constraint file for VHDL sourcefiles.
@@ -667,6 +684,7 @@ class Testcase(Named["Testsuite"]):
 	"""
 	_toplevelName: Nullable[str]   #: Name of the VHDL simulation toplevel entity or configuration.
 	_generics:     Dict[str, str]  #: A dictionary of toplevel generic values.
+	_waveFiles:    List[Path]      #: Wave setup scripts for this simulation.
 
 	def __init__(
 		self,
@@ -707,6 +725,7 @@ class Testcase(Named["Testsuite"]):
 		self._toplevelName = toplevelName
 
 		self._generics = {}
+		self._waveFiles = []
 		if generics is None:
 			pass
 		elif isinstance(generics, Mapping):
@@ -752,6 +771,17 @@ class Testcase(Named["Testsuite"]):
 		:returns: The dictionary of generic values for this testcase.
 		"""
 		return self._generics
+
+	@readonly
+	def WaveFiles(self) -> tuple[Path, ...]:
+		"""Wave setup scripts relative to the simulation directory, in order."""
+		return tuple(self._waveFiles)
+
+	def AddWaveFiles(self, files: WaveFileOption) -> None:
+		"""Append wave setup scripts from a simulation option."""
+		if not isinstance(files, WaveFileOption):
+			raise TypeError("Parameter 'files' is not a WaveFileOption.")
+		self._waveFiles.extend(files.Paths)
 
 	# TODO: why is this not a setter?
 	def SetToplevel(self, toplevelName: str) -> None:

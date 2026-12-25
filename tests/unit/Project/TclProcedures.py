@@ -399,6 +399,7 @@ class BasicProcedures(TestCase):
 		testcase = firstValue(testsuite.Testcases)
 		self.assertEqual("tb", testcase.Name)
 		self.assertEqual(0, len(testcase.Generics))
+		self.assertEqual((), testcase.WaveFiles)
 
 	def test_Simulate_Generic(self) -> None:
 		print()
@@ -436,6 +437,37 @@ class BasicProcedures(TestCase):
 		genericValue = firstPair(testcase.Generics)
 		self.assertEqual("param", genericValue[0])
 		self.assertEqual("value", genericValue[1])
+
+	def test_Simulate_DoWaves(self) -> None:
+		processor = OsvvmProFileProcessor()
+		processor.RegisterPythonFunctionAsTclProcedure(BeginBuild)
+		processor.RegisterPythonFunctionAsTclProcedure(EndBuild)
+
+		code = dedent("""
+			BeginBuild {build}
+			TestName one
+			simulate harness [DoWaves wave1.do]
+			TestName multiple
+			simulate harness [DoWaves ../waves/wave2.do {wave files/wave3.do}] [generic param value] [DoWaves wave4.do]
+			TestName none
+			simulate harness [DoWaves]
+			EndBuild
+			""")
+
+		try:
+			processor.TCL.eval(code)
+		except TclError as ex:
+			raise getException(ex, processor.Context)
+
+		build = firstValue(processor.Context.Builds)
+		testcases = firstValue(build.Testsuites).Testcases
+		self.assertEqual((Path("wave1.do"),), testcases["one"].WaveFiles)
+		self.assertEqual(
+			(Path("../waves/wave2.do"), Path("wave files/wave3.do"), Path("wave4.do")),
+			testcases["multiple"].WaveFiles
+		)
+		self.assertEqual({"param": "value"}, testcases["multiple"].Generics)
+		self.assertEqual((), testcases["none"].WaveFiles)
 
 	def test_Testsuite(self) -> None:
 		print()
@@ -531,7 +563,7 @@ class BasicProcedures(TestCase):
 
 		code = dedent(f"""\
 			BeginBuild {{build}}
-			RunTest {file1.as_posix()} [generic param1 value1] [generic param2 value2]
+			RunTest {file1.as_posix()} [generic param1 value1] [DoWaves wave1.do wave2.do] [generic param2 value2]
 			""")
 
 		try:
@@ -560,6 +592,7 @@ class BasicProcedures(TestCase):
 
 		testcase = firstValue(testsuite.Testcases)
 		self.assertEqual("lib1_file1", testcase.Name)
+		self.assertEqual((Path("wave1.do"), Path("wave2.do")), testcase.WaveFiles)
 		self.assertEqual(2, len(testcase.Generics))
 		for i, (param, value) in enumerate(testcase.Generics.items(), start=1):
 			self.assertEqual(f"param{i}", param)

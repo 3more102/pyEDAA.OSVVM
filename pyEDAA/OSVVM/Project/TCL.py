@@ -45,7 +45,7 @@ from pyEDAA.OSVVM                    import OSVVMException
 from pyEDAA.OSVVM.Project            import Context, osvvmContext, Build, Project
 from pyEDAA.OSVVM.Project.Procedures import noop, NoNullRangeWarning
 from pyEDAA.OSVVM.Project.Procedures import FileExists, DirectoryExists, FindOsvvmSettingsDirectory
-from pyEDAA.OSVVM.Project.Procedures import build, BuildName, include, library, analyze, simulate, generic
+from pyEDAA.OSVVM.Project.Procedures import build, BuildName, include, library, analyze, simulate, generic, DoWaves
 from pyEDAA.OSVVM.Project.Procedures import TestSuite, TestName, RunTest
 from pyEDAA.OSVVM.Project.Procedures import ChangeWorkingDirectory, CreateOsvvmScriptSettingsPkg
 from pyEDAA.OSVVM.Project.Procedures import SetVHDLVersion, GetVHDLVersion
@@ -524,6 +524,7 @@ class OsvvmProFileProcessor(TclEnvironment):
 		* ``analyze`` |rarr| :func:`~pyEDAA.OSVVM.Project.Procedures.analyze`
 		* ``simulate`` |rarr| :func:`~pyEDAA.OSVVM.Project.Procedures.simulate`
 		* ``generic`` |rarr| :func:`~pyEDAA.OSVVM.Project.Procedures.generic`
+		* ``DoWaves`` |rarr| :func:`~pyEDAA.OSVVM.Project.Procedures.DoWaves`
 		* ``BuildName`` |rarr| :func:`~pyEDAA.OSVVM.Project.Procedures.BuildName`
 		* ``NoNullRangeWarning`` |rarr| :func:`~pyEDAA.OSVVM.Project.Procedures.NoNullRangeWarning`
 		* ``TestSuite`` |rarr| :func:`~pyEDAA.OSVVM.Project.Procedures.TestSuite`
@@ -553,6 +554,7 @@ class OsvvmProFileProcessor(TclEnvironment):
 		self.RegisterPythonFunctionAsTclProcedure(analyze)
 		self.RegisterPythonFunctionAsTclProcedure(simulate)
 		self.RegisterPythonFunctionAsTclProcedure(generic)
+		self.RegisterPythonFunctionAsTclProcedure(DoWaves)
 
 		self.RegisterPythonFunctionAsTclProcedure(BuildName)
 		self.RegisterPythonFunctionAsTclProcedure(NoNullRangeWarning)
